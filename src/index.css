@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #111113;
+  --color-card: #18181B;
+  --color-card-2: #222226;
+  --color-line: #2E2E34;
+  --color-ink: #F4F4F5;
+  --color-ink-2: #A1A1AA;
+  --color-ink-3: #71717A;
+  --color-accent: #E4E4E7;
+  --color-ok: #34D399;
+  --color-warn: #F59E0B;
+  --color-bad: #F87171;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-bg text-ink antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+  input, textarea, select, button { font: inherit; color: inherit; }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7); }
+  ::selection { background: #E4E4E733; }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+@utility pt-safe { padding-top: env(safe-area-inset-top); }
+@utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+
+@keyframes sheet-in { from { transform: translateY(16px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+.anim-sheet { animation: sheet-in .22s cubic-bezier(.2,.8,.2,1); }
+.anim-fade { animation: fade-in .18s ease-out; }
+
+/* ---------- Tatlı dokunuşlar ---------- */
+@keyframes tab-enter { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+.anim-tab > * > * { animation: tab-enter .32s cubic-bezier(.2,.8,.2,1) both; }
+.anim-tab > * > *:nth-child(2) { animation-delay: .03s }
+.anim-tab > * > *:nth-child(3) { animation-delay: .06s }
+.anim-tab > * > *:nth-child(4) { animation-delay: .09s }
+.anim-tab > * > *:nth-child(5) { animation-delay: .12s }
+.anim-tab > * > *:nth-child(n+6) { animation-delay: .15s }
+
+@keyframes tick-pop { 0% { transform: scale(.6) } 60% { transform: scale(1.18) } 100% { transform: scale(1) } }
+.anim-pop { animation: tick-pop .28s cubic-bezier(.3,1.6,.5,1); }
+
+@keyframes breathe { 0%,100% { transform: scale(1); opacity: .9 } 50% { transform: scale(1.06); opacity: 1 } }
+.anim-breathe { animation: breathe 2.4s ease-in-out infinite; }
+
+@keyframes glow-drift { 0%,100% { transform: translate(0,0) } 50% { transform: translate(-14px, 10px) } }
+.anim-glow { animation: glow-drift 9s ease-in-out infinite; }
+
+@keyframes particle {
+  0% { transform: translate(-50%, -50%) rotate(0) scale(1); opacity: 1 }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(.4); opacity: 0 }
+}
+.particle {
+  position: fixed; z-index: 70; pointer-events: none; border-radius: 2px;
+  animation: particle var(--dur) cubic-bezier(.15,.7,.3,1) forwards;
+}
+
+@keyframes badge-in { from { opacity: 0; transform: translateY(4px) scale(.9) } to { opacity: 1; transform: none } }
+.anim-badge { animation: badge-in .4s cubic-bezier(.3,1.4,.5,1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  .particle { display: none; }
+}
