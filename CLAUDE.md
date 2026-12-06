@@ -1,4 +1,4 @@
-# Proje Anayasası: Kişisel Yaşam, Antrenman ve Beslenme PWA
+# Proje Anayasası: Kişisel Yaşam, Antrenman, Beslenme ve Genel Kültür PWA
 
 ## Genel Vizyon ve Tasarım Dili
 - **Arayüz Hissiyatı:** Apple / Linear tarzı minimal, sade, premium koyu gri tonları. Kalabalık ve göz yoran öğeler yasak.
@@ -9,7 +9,7 @@
   - Ana Metin: `#F4F4F5` (Kırık Beyaz), İkincil Metin: `#A1A1AA` (Gümüş Gri)
   - Vurgu Rengi (Accent): `#E4E4E7` (Platin) ve onay/başarı durumları için `#34D399`
 - **Dil:** Uygulamadaki tüm arayüz metinleri, butonlar, gün isimleri ve placeholder'lar %100 Türkçe olacak.
-- **Mobil Öncelikli (PWA):** Alt kısımda sabit 4 sekmeli navigasyon barı (Bugün, Rutin, Antrenman, Beslenme) yer alacak. `vite-plugin-pwa` ile ana ekrana kurulabilir tam ekran PWA olacak.
+- **Mobil Öncelikli (PWA):** Alt kısımda sabit 5 sekmeli navigasyon barı (Bugün, Rutin, Antrenman, Beslenme, Kültür); alt menü en fazla 5 öğe olur, ikincil sayfalar (Ayarlar, Arşiv) üst header ikonlarındadır yer alacak. `vite-plugin-pwa` ile ana ekrana kurulabilir tam ekran PWA olacak.
 
 ## Teknoloji Yığını ve Bulut Mimarisi
 - **Core:** React 18+, TypeScript, Vite
@@ -49,7 +49,13 @@
 - Seçili güne ait öğün fotoğrafı yükleme (Supabase Storage), öğün adı ve not alanı.
 - **Hızlı Öğün Etiketleri:** Fotoğrafın yanında tek tıkla seçilebilen etiketler (`Yüksek Protein`, `Temiz Öğün`, `Kaçamak`) ve günlük temiz öğün özeti.
 
-### 6. Ayarlar
+### 6. Genel Kültür ("Kültür" Sekmesi)
+- **Kazı-Kazan Kartı:** Günlük sürpriz konu HTML5 Canvas kazı-kazan yüzeyiyle gizlenir; yüzeyin %45'i kazınınca tamamı açılır. Kazınma durumu `daily_culture_logs` tablosunda saklanır, yenilemede tekrar kapanmaz.
+- **Kart İçeriği:** Konu başlığı, kategori, 2-3 cümlelik merak uyandırıcı özet ve 15-30 dakikalık araştırma için 3 rehber soru/anahtar kelime.
+- **Konu Havuzu:** Harici API yok; `src/data/generalKnowledgeTopics.ts` içinde 6 kategoride en az 120 Türkçe konu. Kategoriler gün gün döner, daha önce gösterilmiş konu tekrar gelmez. Konu `id`'leri veritabanında saklandığı için değiştirilmez; yeni konular sona eklenir.
+- **Takip:** "Bugün Ne Öğrendim?" notu, "Öğrenildi Olarak İşaretle" butonu, toplam öğrenilen konu sayısı, kategori dağılımı ve aranabilir/filtrelenebilir öğrenme arşivi.
+
+### 7. Ayarlar
 - **Veri Güvenliği:** Ayarlar modalında tüm veritabanını JSON olarak yedekleme (Export) butonu bulunsun.
 
 > Not: Bütçe modülü kullanıcı kararıyla tamamen kaldırılmıştır; yeniden eklenmeyecek.

@@ -17,6 +17,7 @@ export function ArchiveSheet({ open, onClose }: { open: boolean; onClose: () => 
   const meals = useTable('meals')
   const habitLogs = useTable('habit_logs')
   const notes = useTable('scratch_notes')
+  const culture = useTable('daily_culture_logs')
 
   const activity = useMemo(() => {
     const map = new Map<ISODate, number>()
@@ -24,9 +25,9 @@ export function ArchiveSheet({ open, onClose }: { open: boolean; onClose: () => 
       const w = weekStartISO(d)
       map.set(w, (map.get(w) ?? 0) + 1)
     }
-    ;[daily, sessions, meals, habitLogs, notes].forEach((rows) => rows.forEach((r) => add(r.date)))
+    ;[daily, sessions, meals, habitLogs, notes, culture].forEach((rows) => rows.forEach((r) => add(r.date)))
     return map
-  }, [daily, sessions, meals, habitLogs, notes])
+  }, [daily, sessions, meals, habitLogs, notes, culture])
 
   const weeks = useMemo(() => {
     const cur = weekStartISO(today)

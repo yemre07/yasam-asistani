@@ -139,6 +139,24 @@ create table if not exists public.meals (
   created_at timestamptz not null default now()
 );
 
+-- Genel Kültür: günlük mikro-öğrenme kartı (kullanıcı + gün başına tek kayıt)
+create table if not exists public.daily_culture_logs (
+  id             uuid primary key default gen_random_uuid(),
+  user_id        uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  date           date not null,
+  topic_id       text not null,                 -- src/data/generalKnowledgeTopics.ts içindeki id
+  topic_title    text not null default '',      -- arşiv/arama için anlık kopya
+  topic_category text not null default '',
+  scratched      boolean not null default false,
+  scratched_at   timestamptz,
+  note           text not null default '',      -- "Bugün Ne Öğrendim?"
+  learned        boolean not null default false,
+  learned_at     timestamptz,
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now(),
+  unique (user_id, date)
+);
+
 -- ---------------------------------------------------------------------
 -- 2) İNDEKSLER
 -- ---------------------------------------------------------------------
@@ -152,6 +170,8 @@ create index if not exists idx_tex_template        on public.template_exercises 
 create index if not exists idx_sessions_user_date  on public.workout_sessions (user_id, date);
 create index if not exists idx_sex_session         on public.session_exercises (session_id);
 create index if not exists idx_meals_user_date     on public.meals (user_id, date);
+create index if not exists idx_culture_user_date   on public.daily_culture_logs (user_id, date);
+create index if not exists idx_culture_user_topic  on public.daily_culture_logs (user_id, topic_id);
 
 -- ---------------------------------------------------------------------
 -- 3) RLS — her kullanıcı yalnızca kendi verisini görür/değiştirir
@@ -167,7 +187,7 @@ declare
   tables text[] := array[
     'daily_entries','scratch_notes','habits','habit_logs','habit_resets',
     'body_weights','workout_templates','template_exercises','workout_sessions',
-    'session_exercises','meals'
+    'session_exercises','meals','daily_culture_logs'
   ];
 begin
   foreach t in array tables loop
@@ -309,7 +329,7 @@ declare
   tables text[] := array[
     'daily_entries','scratch_notes','habits','habit_logs','habit_resets',
     'body_weights','workout_templates','template_exercises','workout_sessions',
-    'session_exercises','meals'
+    'session_exercises','meals','daily_culture_logs'
   ];
 begin
   if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then

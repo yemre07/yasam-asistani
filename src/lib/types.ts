@@ -25,6 +25,12 @@ export interface Meal {
   photo_path: string | null; tags: string[]; created_at: string
 }
 
+export interface CultureLog {
+  id: string; user_id: string; date: ISODate; topic_id: string; topic_title: string; topic_category: string
+  scratched: boolean; scratched_at: string | null; note: string; learned: boolean; learned_at: string | null
+  created_at: string; updated_at: string
+}
+
 export interface TableMap {
   daily_entries: DailyEntry
   scratch_notes: ScratchNote
@@ -37,10 +43,11 @@ export interface TableMap {
   workout_sessions: WorkoutSession
   session_exercises: SessionExercise
   meals: Meal
+  daily_culture_logs: CultureLog
 }
 export type TableName = keyof TableMap
 export const ALL_TABLES: TableName[] = [
   'daily_entries', 'scratch_notes', 'habits', 'habit_logs', 'habit_resets', 'body_weights',
   'workout_templates', 'template_exercises', 'workout_sessions', 'session_exercises',
-  'meals',
+  'meals', 'daily_culture_logs',
 ]

@@ -56,7 +56,7 @@ export function AuthScreen() {
         <div className="mb-8 flex flex-col items-center text-center">
           <img src="/icon.svg" alt="" className="mb-4 size-14 rounded-2xl" />
           <h1 className="text-2xl font-semibold tracking-tight">Yaşam Asistanı</h1>
-          <p className="mt-1 text-sm text-ink-2">Rutin, antrenman ve beslenme. Tek yerde, sade.</p>
+          <p className="mt-1 text-sm text-ink-2">Rutin, antrenman, beslenme ve her gün yeni bir konu.</p>
         </div>
 
         <form onSubmit={submit} className="space-y-3 rounded-3xl border border-line bg-card p-5">

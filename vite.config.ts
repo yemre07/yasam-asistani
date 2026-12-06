@@ -13,7 +13,7 @@ export default defineConfig({
       manifest: {
         name: 'Yaşam Asistanı',
         short_name: 'Yaşam',
-        description: 'Rutin, antrenman ve beslenme takibi',
+        description: 'Rutin, antrenman, beslenme ve genel kültür',
         lang: 'tr',
         theme_color: '#111113',
         background_color: '#111113',

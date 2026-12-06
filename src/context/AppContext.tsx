@@ -2,8 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { todayISO, weekStartISO } from '../lib/dates'
 import type { ISODate } from '../lib/types'
 
-export type Tab = 'today' | 'routine' | 'workout' | 'nutrition'
-const TABS: Tab[] = ['today', 'routine', 'workout', 'nutrition']
+export type Tab = 'today' | 'routine' | 'workout' | 'nutrition' | 'culture'
+const TABS: Tab[] = ['today', 'routine', 'workout', 'nutrition', 'culture']
 
 interface AppState {
   tab: Tab

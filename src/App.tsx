@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { DatabaseZap } from 'lucide-react'
 import { useAuth } from './hooks/useAuth'
 import { supabase } from './lib/supabase'
@@ -6,9 +6,10 @@ import { loadAll, refreshAll, resetStore, startRealtime, stopRealtime, useLoaded
 import { AppProvider, useApp, type Tab } from './context/AppContext'
 import { AuthScreen } from './features/auth/AuthScreen'
 import { TodayTab } from './features/today/TodayTab'
-import { RoutineTab } from './features/routine/RoutineTab'
-import { WorkoutTab } from './features/workout/WorkoutTab'
-import { NutritionTab } from './features/nutrition/NutritionTab'
+const RoutineTab = lazy(() => import('./features/routine/RoutineTab').then((m) => ({ default: m.RoutineTab })))
+const WorkoutTab = lazy(() => import('./features/workout/WorkoutTab').then((m) => ({ default: m.WorkoutTab })))
+const NutritionTab = lazy(() => import('./features/nutrition/NutritionTab').then((m) => ({ default: m.NutritionTab })))
+const CultureTab = lazy(() => import('./features/culture/CultureTab').then((m) => ({ default: m.CultureTab })))
 import { TopBar } from './components/TopBar'
 import { BottomNav } from './components/BottomNav'
 import { Toasts } from './components/Toasts'
@@ -20,6 +21,7 @@ const TITLES: Record<Tab, string> = {
   routine: 'Rutin',
   workout: 'Antrenman',
   nutrition: 'Beslenme',
+  culture: 'Genel Kültür',
 }
 
 function Splash({ text = 'Yükleniyor…' }: { text?: string }) {
@@ -113,12 +115,15 @@ function Shell() {
     <>
       <main className="pt-safe mx-auto max-w-xl px-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
         <TopBar title={title} />
+        <Suspense fallback={null}>
         <div key={tab} className="anim-tab">
           {tab === 'today' && <TodayTab />}
           {tab === 'routine' && <RoutineTab />}
           {tab === 'workout' && <WorkoutTab />}
           {tab === 'nutrition' && <NutritionTab />}
+          {tab === 'culture' && <CultureTab />}
         </div>
+        </Suspense>
       </main>
       <BottomNav />
       <Toasts />

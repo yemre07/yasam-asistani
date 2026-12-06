@@ -75,14 +75,34 @@ export async function fetchAll<K extends TableName>(t: K): Promise<Row<K>[]> {
   return out
 }
 
+/** Supabase'de henüz oluşturulmamış tablolar (ör. şema güncellenmeden yeni modül) */
+let missing = new Set<TableName>()
+const isMissingTable = (e: unknown) => {
+  const err = e as { code?: string; message?: string }
+  return err?.code === 'PGRST205' || err?.code === '42P01' || /could not find the table/i.test(err?.message ?? '')
+}
+
 export async function loadAll(userId: string) {
   uid = userId
-  const results = await Promise.all(ALL_TABLES.map((t) => fetchAll(t)))
+  const results = await Promise.allSettled(ALL_TABLES.map((t) => fetchAll(t)))
   const next = emptyState() as Record<TableName, unknown[]>
-  ALL_TABLES.forEach((t, i) => (next[t] = results[i]))
+  const nextMissing = new Set<TableName>()
+  ALL_TABLES.forEach((t, i) => {
+    const r = results[i]
+    if (r.status === 'fulfilled') next[t] = r.value
+    else if (isMissingTable(r.reason)) {
+      nextMissing.add(t)
+      console.warn(`Tablo bulunamadı: ${t}. supabase-schema.sql dosyasını çalıştırın.`)
+    } else throw r.reason
+  })
+  missing = nextMissing
   state = next as State
   loaded = true
   emit()
+}
+
+export function useTableMissing(t: TableName) {
+  return useSyncExternalStore(subscribe, () => missing.has(t))
 }
 
 export function startRealtime(userId: string) {
@@ -187,6 +207,23 @@ export const db = {
     if (error) fail(error)
     mergeRow(t, data as Row<K>)
     return data as Row<K>
+  },
+
+  /** Kayıt yoksa ekler; varsa (ör. başka cihaz aynı anda eklediyse) mevcut kaydı döndürür, üzerine yazmaz */
+  async insertIfAbsent<K extends TableName>(t: K, values: Insert<K>, onConflict: string, match: Record<string, string>): Promise<Row<K>> {
+    const { data, error } = await supabase
+      .from(t)
+      .upsert({ ...values, user_id: uid } as never, { onConflict, ignoreDuplicates: true })
+      .select()
+    if (error) fail(error)
+    let row = (data as Row<K>[] | null)?.[0]
+    if (!row) {
+      const res = await supabase.from(t).select('*').match(match).single()
+      if (res.error) fail(res.error)
+      row = res.data as Row<K>
+    }
+    mergeRow(t, row)
+    return row
   },
 
   async update<K extends TableName>(t: K, id: string, patch: Insert<K>): Promise<void> {

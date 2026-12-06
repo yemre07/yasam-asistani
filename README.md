@@ -1,6 +1,6 @@
 # Yaşam Asistanı (PWA)
 
-Rutin, antrenman ve beslenme takibi. React + TypeScript + Vite + Tailwind + Supabase.
+Rutin, antrenman, beslenme takibi ve günlük genel kültür kartları. React + TypeScript + Vite + Tailwind + Supabase.
 
 ## Kurulum
 
@@ -37,7 +37,8 @@ Telefonda adresi açıp **Ana Ekrana Ekle** dediğinde tam ekran PWA olarak çal
 ## Mimari
 - `src/lib/store.ts`: tüm tablolar girişte bir kez çekilir, Supabase Realtime ile cihazlar arası anlık senkron, iyimser (optimistic) yazma.
 - `src/context/AppContext.tsx`: aktif sekme, seçili tarih, arşiv modu. Gün/hafta değişimi otomatik algılanır.
-- `src/features/*`: Bugün, Rutin, Antrenman, Beslenme sekmeleri.
+- `src/features/*`: Bugün, Rutin, Antrenman, Beslenme, Kültür sekmeleri.
+- `src/data/generalKnowledgeTopics.ts`: 126 konuluk Genel Kültür havuzu (id’leri değiştirmeyin, yeni konuları sona ekleyin).
 - Fotoğraflar istemcide 800px / JPEG 0.75'e sıkıştırılıp `meal-photos/{user_id}/` altına yüklenir; imzalı URL ile gösterilir.
 - Ayarlar → **Tüm Veriyi JSON Olarak Yedekle**.
 
