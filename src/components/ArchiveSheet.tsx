@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { CalendarSearch, ChevronRight } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { addWeeksISO, fmtWeekRange, weekDays, weekStartISO } from '../lib/dates'
-import { ensureTables, useTable } from '../lib/store'
-import { ARCHIVE_TABLES } from '../lib/dataDeps'
+import { useTable } from '../lib/store'
 import { Button, Input, Sheet, cx } from './ui'
 import type { ISODate } from '../lib/types'
 
@@ -12,10 +11,6 @@ const WEEKS_BACK = 13 // ~3 ay
 export function ArchiveSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { today, selectedDate, setSelectedDate, backToActiveWeek, isArchive } = useApp()
   const [pick, setPick] = useState<ISODate>('')
-
-  useEffect(() => {
-    if (open) ensureTables(ARCHIVE_TABLES)
-  }, [open])
 
   const daily = useTable('daily_entries')
   const sessions = useTable('workout_sessions')
