@@ -4,7 +4,7 @@ import { TOPICS_BY_ID } from '../../data/generalKnowledgeTopics'
 import { useApp } from '../../context/AppContext'
 import { pickTopic } from '../../lib/culture'
 import { fmt } from '../../lib/dates'
-import { db, getTable, useTable, useTableMissing } from '../../lib/store'
+import { db, getTable, useTable, useTableStatus } from '../../lib/store'
 import { Button, Card, Empty, Spinner } from '../../components/ui'
 import { WeekStrip } from '../../components/WeekStrip'
 import { ScratchCard } from './ScratchCard'
@@ -16,7 +16,10 @@ import { CultureArchive } from './CultureArchive'
 export function CultureTab() {
   const { selectedDate, today } = useApp()
   const logs = useTable('daily_culture_logs')
-  const missing = useTableMissing('daily_culture_logs')
+  const tableStatus = useTableStatus('daily_culture_logs')
+  const missing = tableStatus === 'missing'
+  // Konu ataması yalnızca sunucudan taze veri geldikten sonra: tekrar eden konu / çift kayıt olmasın
+  const fresh = tableStatus === 'ready'
   const creating = useRef<string | null>(null)
 
   const log = logs.find((l) => l.date === selectedDate)
@@ -25,7 +28,7 @@ export function CultureTab() {
 
   // Bugünün kartı yoksa: daha önce gösterilmemiş yeni bir konu ata (tek sefer)
   useEffect(() => {
-    if (missing || selectedDate !== today || log || creating.current === today) return
+    if (!fresh || selectedDate !== today || log || creating.current === today) return
     creating.current = today
     const t = pickTopic(today, getTable('daily_culture_logs'))
     db.insertIfAbsent(
@@ -34,7 +37,7 @@ export function CultureTab() {
       'user_id,date',
       { date: today },
     ).catch(() => (creating.current = null))
-  }, [missing, selectedDate, today, log])
+  }, [fresh, selectedDate, today, log])
 
   if (missing)
     return (

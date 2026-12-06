@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { DatabaseZap } from 'lucide-react'
 import { useAuth } from './hooks/useAuth'
-import { supabase } from './lib/supabase'
-import { loadAll, refreshAll, resetStore, startRealtime, stopRealtime, useLoaded } from './lib/store'
+import { ensureTables, refreshAll, resetStore, setUser, useTablesState, useUid } from './lib/store'
+import { TAB_TABLES } from './lib/dataDeps'
 import { AppProvider, useApp, type Tab } from './context/AppContext'
 import { AuthScreen } from './features/auth/AuthScreen'
 import { TodayTab } from './features/today/TodayTab'
@@ -13,7 +13,7 @@ const CultureTab = lazy(() => import('./features/culture/CultureTab').then((m) =
 import { TopBar } from './components/TopBar'
 import { BottomNav } from './components/BottomNav'
 import { Toasts } from './components/Toasts'
-import { Button } from './components/ui'
+import { Button, Card } from './components/ui'
 import { greeting } from './lib/delight'
 
 const TITLES: Record<Tab, string> = {
@@ -35,38 +35,19 @@ function Splash({ text = 'Yükleniyor…' }: { text?: string }) {
 
 export default function App() {
   const { session, ready } = useAuth()
-  const uid = session?.user.id
-  const loaded = useLoaded()
-  const [error, setError] = useState<string | null>(null)
-  const [attempt, setAttempt] = useState(0)
+  const authUid = session?.user.id
+  const storeUid = useUid() // önbellekten senkron gelir → ilk karede belli
 
+  // Oturum doğrulanınca: aynı kullanıcıysa önbellek korunur, farklıysa temizlenir
   useEffect(() => {
-    if (!uid) {
-      resetStore()
-      return
-    }
-    let cancelled = false
-    setError(null)
-    ;(async () => {
-      try {
-        // İlk girişte örnek şablon + alışkanlıkları oluştur (idempotent)
-        const { error: seedErr } = await supabase.rpc('seed_my_data')
-        if (seedErr) console.warn('seed_my_data:', seedErr.message)
-        await loadAll(uid)
-        if (!cancelled) startRealtime(uid)
-      } catch (e) {
-        if (!cancelled) setError((e as Error).message)
-      }
-    })()
-    return () => {
-      cancelled = true
-      stopRealtime()
-    }
-  }, [uid, attempt])
+    if (!ready) return
+    if (authUid) setUser(authUid)
+    else if (storeUid) resetStore()
+  }, [ready, authUid]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Uygulama arka plandan dönünce veriyi tazele (realtime kopmuş olabilir)
+  // Uygulama arka plandan dönünce açılmış tabloları sessizce tazele
   useEffect(() => {
-    if (!uid) return
+    if (!authUid) return
     let last = Date.now()
     const onVis = () => {
       if (document.visibilityState === 'visible' && Date.now() - last > 30_000) {
@@ -76,31 +57,16 @@ export default function App() {
     }
     document.addEventListener('visibilitychange', onVis)
     return () => document.removeEventListener('visibilitychange', onVis)
-  }, [uid])
+  }, [authUid])
 
-  if (!ready) return <Splash />
+  // Cache-first: oturum kontrolü sürerken bile son bilinen kullanıcının verisiyle hemen çiz
+  if (!ready) return storeUid ? <Main /> : <Splash />
   if (!session) return <AuthScreen />
-  if (error)
-    return (
-      <div className="flex min-h-full flex-col items-center justify-center gap-4 px-6 text-center">
-        <DatabaseZap className="size-8 text-ink-3" />
-        <div>
-          <p className="font-medium">Veritabanına bağlanılamadı</p>
-          <p className="mt-1 text-sm text-ink-2">{error}</p>
-          <p className="mt-3 text-xs text-ink-3">
-            <code>supabase-schema.sql</code> dosyasını Supabase SQL Editor'da çalıştırdığından emin ol.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button onClick={() => setAttempt((a) => a + 1)}>Tekrar dene</Button>
-          <Button variant="ghost" onClick={() => supabase.auth.signOut()}>
-            Çıkış yap
-          </Button>
-        </div>
-      </div>
-    )
-  if (!loaded) return <Splash text="Verilerin senkronize ediliyor…" />
+  if (storeUid !== authUid) return null // kullanıcı değişimi: tek karelik geçiş
+  return <Main />
+}
 
+function Main() {
   return (
     <AppProvider>
       <Shell />
@@ -110,23 +76,63 @@ export default function App() {
 
 function Shell() {
   const { tab, selectedDate, today } = useApp()
+  const uid = useUid()
   const title = tab === 'today' && selectedDate === today ? greeting() : TITLES[tab]
+  const tables = TAB_TABLES[tab]
+  const dataState = useTablesState(tables)
+
+  // Sadece aktif sekmenin tablolarını (paralel) çek; diğerleri sekmeye geçilince yüklenir
+  useEffect(() => {
+    ensureTables(tables)
+  }, [tab, uid]) // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <>
       <main className="pt-safe mx-auto max-w-xl px-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
         <TopBar title={title} />
-        <Suspense fallback={null}>
-        <div key={tab} className="anim-tab">
-          {tab === 'today' && <TodayTab />}
-          {tab === 'routine' && <RoutineTab />}
-          {tab === 'workout' && <WorkoutTab />}
-          {tab === 'nutrition' && <NutritionTab />}
-          {tab === 'culture' && <CultureTab />}
-        </div>
-        </Suspense>
+        {dataState === 'ready' ? (
+          <Suspense fallback={<TabSkeleton />}>
+            <div key={tab} className="anim-tab">
+              {tab === 'today' && <TodayTab />}
+              {tab === 'routine' && <RoutineTab />}
+              {tab === 'workout' && <WorkoutTab />}
+              {tab === 'nutrition' && <NutritionTab />}
+              {tab === 'culture' && <CultureTab />}
+            </div>
+          </Suspense>
+        ) : dataState === 'loading' ? (
+          <TabSkeleton />
+        ) : (
+          <Card className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+            <DatabaseZap className="size-7 text-ink-3" />
+            <div>
+              <p className="font-medium">Veriler yüklenemedi</p>
+              <p className="mt-1 text-xs text-ink-3">İnternet bağlantını kontrol et. Sorun sürerse supabase-schema.sql dosyasının çalıştırıldığından emin ol.</p>
+            </div>
+            <Button size="sm" onClick={() => ensureTables(tables, { force: true })}>
+              Tekrar dene
+            </Button>
+          </Card>
+        )}
       </main>
       <BottomNav />
       <Toasts />
     </>
+  )
+}
+
+/** Sadece hiç önbellek yokken, sekme verisi ilk kez gelirken görünür */
+function TabSkeleton() {
+  return (
+    <div className="space-y-3" aria-busy="true" aria-label="Yükleniyor">
+      <div className="grid grid-cols-7 gap-1.5">
+        {Array.from({ length: 7 }, (_, i) => (
+          <div key={i} className="h-[60px] animate-pulse rounded-xl border border-line bg-card" />
+        ))}
+      </div>
+      {[120, 92, 160].map((h, i) => (
+        <div key={i} className="animate-pulse rounded-2xl border border-line bg-card" style={{ height: h, animationDelay: `${i * 120}ms` }} />
+      ))}
+    </div>
   )
 }
