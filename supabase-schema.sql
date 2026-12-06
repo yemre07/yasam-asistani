@@ -157,6 +157,64 @@ create table if not exists public.daily_culture_logs (
   unique (user_id, date)
 );
 
+-- daily_culture_logs daha önce FARKLI bir yapıyla oluşturulduysa: veriyi silmeden uyumlu hale getir
+alter table public.daily_culture_logs add column if not exists date           date;
+alter table public.daily_culture_logs add column if not exists topic_title    text not null default '';
+alter table public.daily_culture_logs add column if not exists topic_category text not null default '';
+alter table public.daily_culture_logs add column if not exists scratched      boolean not null default false;
+alter table public.daily_culture_logs add column if not exists scratched_at   timestamptz;
+alter table public.daily_culture_logs add column if not exists note           text not null default '';
+alter table public.daily_culture_logs add column if not exists learned        boolean not null default false;
+alter table public.daily_culture_logs add column if not exists learned_at     timestamptz;
+alter table public.daily_culture_logs add column if not exists created_at     timestamptz not null default now();
+alter table public.daily_culture_logs add column if not exists updated_at     timestamptz not null default now();
+
+do $$
+declare
+  r record;
+begin
+  -- topic_id metin olmalı (ör. 'tech-01')
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'daily_culture_logs'
+             and column_name = 'topic_id' and data_type <> 'text') then
+    alter table public.daily_culture_logs alter column topic_id type text using topic_id::text;
+  end if;
+
+  -- id için varsayılan uuid üretimi
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'daily_culture_logs'
+             and column_name = 'id' and data_type = 'uuid' and column_default is null) then
+    alter table public.daily_culture_logs alter column id set default gen_random_uuid();
+  end if;
+  alter table public.daily_culture_logs alter column user_id set default auth.uid();
+
+  -- Eski kayıtların tarihini oluşturulma zamanından doldur
+  update public.daily_culture_logs set date = created_at::date where date is null;
+  alter table public.daily_culture_logs alter column date set not null;
+
+  -- Eski "category" kolonu varsa kategori bilgisini taşı
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'daily_culture_logs' and column_name = 'category') then
+    execute 'update public.daily_culture_logs set topic_category = category::text where topic_category = '''' and category is not null';
+  end if;
+
+  -- Uygulamanın doldurmadığı, varsayılanı olmayan zorunlu eski kolonları gevşet (veri silinmez)
+  for r in
+    select column_name from information_schema.columns
+    where table_schema = 'public' and table_name = 'daily_culture_logs'
+      and is_nullable = 'NO' and column_default is null
+      and column_name not in ('id', 'user_id', 'date', 'topic_id')
+  loop
+    execute format('alter table public.daily_culture_logs alter column %I drop not null', r.column_name);
+  end loop;
+
+  -- Kullanıcı + gün başına tek kart
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and tablename = 'daily_culture_logs'
+      and indexdef ilike 'create unique index%' and indexdef ilike '%(user_id, date)%'
+  ) then
+    create unique index daily_culture_logs_user_date_key on public.daily_culture_logs (user_id, date);
+  end if;
+end $$;
+
 -- ---------------------------------------------------------------------
 -- 2) İNDEKSLER
 -- ---------------------------------------------------------------------
