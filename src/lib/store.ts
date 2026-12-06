@@ -34,6 +34,8 @@ const NUMERIC_FIELDS = ['weight_kg'] as const
 function normalize<T>(row: T): T {
   const r = row as Record<string, unknown>
   for (const f of NUMERIC_FIELDS) if (f in r && r[f] != null) r[f] = Number(r[f])
+  // "date" kolonu timestamp tipindeyse ('2026-12-07T00:00:00+00:00') → 'YYYY-MM-DD'
+  if (typeof r.date === 'string' && r.date.length > 10) r.date = r.date.slice(0, 10)
   return row
 }
 
@@ -209,17 +211,26 @@ export const db = {
     return data as Row<K>
   },
 
-  /** Kayıt yoksa ekler; varsa (ör. başka cihaz aynı anda eklediyse) mevcut kaydı döndürür, üzerine yazmaz */
+  /**
+   * Kayıt yoksa ekler; varsa mevcut kaydı döndürür ve ÜZERİNE YAZMAZ.
+   * `.upsert(..., { onConflict, ignoreDuplicates: true })` = INSERT ... ON CONFLICT DO NOTHING.
+   * Çift istek (React Strict Mode, iki cihaz) veya eşzamanlı ekleme durumunda hata vermez.
+   */
   async insertIfAbsent<K extends TableName>(t: K, values: Insert<K>, onConflict: string, match: Record<string, string>): Promise<Row<K>> {
     const { data, error } = await supabase
       .from(t)
       .upsert({ ...values, user_id: uid } as never, { onConflict, ignoreDuplicates: true })
       .select()
-    if (error) fail(error)
+    // 23505: başka bir tekil kısıt çakıştı → mevcut kaydı okumayı dene, olmazsa hatayı ilet
+    if (error && error.code !== '23505') fail(error)
     let row = (data as Row<K>[] | null)?.[0]
     if (!row) {
-      const res = await supabase.from(t).select('*').match(match).single()
+      const res = await supabase.from(t).select('*').match(match).limit(1).maybeSingle()
       if (res.error) fail(res.error)
+      if (!res.data) {
+        if (error) fail(error)
+        throw new Error('Kayıt oluşturulamadı')
+      }
       row = res.data as Row<K>
     }
     mergeRow(t, row)

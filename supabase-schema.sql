@@ -205,6 +205,38 @@ begin
     execute format('alter table public.daily_culture_logs alter column %I drop not null', r.column_name);
   end loop;
 
+  -- Eski "is_revealed" kolonu varsa kazınma durumunu taşı
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'daily_culture_logs' and column_name = 'is_revealed') then
+    execute 'update public.daily_culture_logs set scratched = true where is_revealed is true and scratched = false';
+  end if;
+
+  -- (user_id, date) dışındaki eski TEKİL kısıt/indeksleri kaldır: "duplicate key value violates unique constraint"
+  -- hatalarının kaynağı bunlardır; upsert yalnızca (user_id, date) çakışmasını yakalayabilir. Veri silinmez.
+  for r in
+    select con.conname from pg_constraint con
+    where con.conrelid = 'public.daily_culture_logs'::regclass
+      and con.contype = 'u'
+      and replace(pg_get_constraintdef(con.oid), ' ', '') <> 'UNIQUE(user_id,date)'
+  loop
+    execute format('alter table public.daily_culture_logs drop constraint %I', r.conname);
+  end loop;
+  for r in
+    select i.indexname from pg_indexes i
+    where i.schemaname = 'public' and i.tablename = 'daily_culture_logs'
+      and i.indexdef ilike 'create unique index%'
+      and i.indexdef not ilike '%(user_id, date)%'
+      and not exists (select 1 from pg_constraint c where c.conrelid = 'public.daily_culture_logs'::regclass and c.conname = i.indexname)
+  loop
+    execute format('drop index public.%I', r.indexname);
+  end loop;
+
+  -- Aynı kullanıcı + aynı gün için birden fazla eski kayıt varsa: en eskisini bırak, diğerlerini sil
+  -- (aksi halde aşağıdaki tekil indeks oluşturulamaz)
+  delete from public.daily_culture_logs a
+  using public.daily_culture_logs b
+  where a.user_id = b.user_id and a.date = b.date
+    and (coalesce(a.created_at, 'epoch'::timestamptz), a.id::text) > (coalesce(b.created_at, 'epoch'::timestamptz), b.id::text);
+
   -- Kullanıcı + gün başına tek kart
   if not exists (
     select 1 from pg_indexes
