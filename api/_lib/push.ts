@@ -1,5 +1,6 @@
 // Sunucu tarafı ortak yardımcılar (Vercel Functions). "_" ile başlayan klasör rota oluşturmaz.
-import webpush from 'web-push'
+// web-push v4 saf ESM: default export yok, yalnızca adlandırılmış export'lar var
+import * as webpush from 'web-push'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 export interface PushRow {
