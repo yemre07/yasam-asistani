@@ -10,7 +10,8 @@ import { Button, Card, CardHeader, cx } from '../../components/ui'
 import { LineChart } from '../../components/LineChart'
 
 export function WeightCard() {
-  const { selectedDate } = useApp()
+  const { selectedDate, today } = useApp()
+  const isFuture = selectedDate > today
   const weights = useTable('body_weights')
   const entry = weights.find((w) => w.date === selectedDate)
   const [value, setValue] = useState(entry ? String(entry.weight_kg) : '')
@@ -31,6 +32,7 @@ export function WeightCard() {
 
   const save = async (e: FormEvent) => {
     e.preventDefault()
+    if (isFuture) return toast('Gelecek günler için kilo kaydı girilemez', 'error')
     const n = parseNum(value)
     if (!(n > 20 && n < 400)) return toast('Geçerli bir kilo gir (ör. 78,4)', 'error')
     await db.upsert('body_weights', { date: selectedDate, weight_kg: Math.round(n * 100) / 100 }, 'user_id,date')
@@ -58,12 +60,13 @@ export function WeightCard() {
             inputMode="decimal"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder={`${fmt(selectedDate, 'd MMM')} kilon`}
-            className="h-11 w-full rounded-xl border border-line bg-card-2 pr-10 pl-3.5 text-lg font-semibold tabular-nums outline-none placeholder:text-[15px] placeholder:font-normal placeholder:text-ink-3 focus:border-[#4a4a52]"
+            disabled={isFuture}
+            placeholder={isFuture ? 'Gelecek gün için girilemez' : `${fmt(selectedDate, 'd MMM')} kilon`}
+            className="h-11 w-full rounded-xl border border-line bg-card-2 pr-10 pl-3.5 text-lg font-semibold tabular-nums outline-none placeholder:text-[15px] placeholder:font-normal placeholder:text-ink-3 focus:border-[#4a4a52] disabled:opacity-50"
           />
           <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-sm text-ink-3">kg</span>
         </div>
-        <Button type="submit" variant="primary" disabled={!value.trim()}>
+        <Button type="submit" variant="primary" disabled={!value.trim() || isFuture}>
           {entry ? 'Güncelle' : 'Kaydet'}
         </Button>
       </form>

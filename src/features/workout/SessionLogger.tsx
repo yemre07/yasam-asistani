@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { celebrate } from '../../lib/delight'
-import { CheckCircle2, ClipboardList, Copy, Minus, Plus, Target, Trash2 } from 'lucide-react'
+import { CalendarClock, CheckCircle2, ClipboardList, Copy, Minus, Plus, Target, Trash2 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { fmt } from '../../lib/dates'
 import { db, dropWhere, useTable } from '../../lib/store'
@@ -9,13 +9,17 @@ import { toast } from '../../lib/toast'
 import { Button, Card, CardHeader, IconButton, cx } from '../../components/ui'
 import type { SessionExercise, TemplateExercise, WorkoutTemplate } from '../../lib/types'
 
+const FUTURE_MSG = 'Gelecek günler için antrenman kaydı girilemez'
+
 type Draft = Record<string, { weight: string; reps: string[] }>
 
 const cellCls =
   'h-10 w-full min-w-0 rounded-lg border border-line bg-card-2 text-center text-[15px] font-medium tabular-nums outline-none placeholder:font-normal placeholder:text-ink-3/70 focus:border-[#4a4a52]'
 
 export function SessionLogger({ template }: { template: WorkoutTemplate }) {
-  const { selectedDate } = useApp()
+  const { selectedDate, today } = useApp()
+  /** Gelecek günler için antrenman kaydı girilemez */
+  const isFuture = selectedDate > today
   const allEx = useTable('template_exercises')
   const sessions = useTable('workout_sessions')
   const sessEx = useTable('session_exercises')
@@ -66,6 +70,7 @@ export function SessionLogger({ template }: { template: WorkoutTemplate }) {
   }
 
   const save = async () => {
+    if (isFuture) return toast(FUTURE_MSG, 'error')
     const rows = exercises
       .map((ex) => {
         const r = row(ex)
@@ -119,7 +124,7 @@ export function SessionLogger({ template }: { template: WorkoutTemplate }) {
         icon={session ? <CheckCircle2 className="text-ok" /> : <ClipboardList />}
         title={`${template.name} · ${fmt(selectedDate, 'd MMM EEEE')}`}
         right={
-          prevSession && (
+          prevSession && !isFuture && (
             <Button size="sm" variant="ghost" onClick={copyPrev} title="Önceki antrenmanın değerlerini kopyala">
               <Copy />
               Öncekini kopyala
@@ -127,9 +132,15 @@ export function SessionLogger({ template }: { template: WorkoutTemplate }) {
           )
         }
       />
+      {isFuture && (
+        <div className="mx-4 mb-2 flex items-center gap-2 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-[13px] text-warn">
+          <CalendarClock className="size-4 shrink-0" />
+          {FUTURE_MSG}
+        </div>
+      )}
       {exercises.length === 0 && <p className="px-4 pb-4 text-sm text-ink-3">Bu şablonda hareket yok. “Şablonlar” menüsünden ekleyebilirsin.</p>}
 
-      <div className="divide-y divide-line">
+      <fieldset disabled={isFuture} className={cx('min-w-0 divide-y divide-line', isFuture && 'opacity-50')}>
         {exercises.map((ex) => {
           const r = row(ex)
           const prev = prevMap.get(ex.id)
@@ -203,7 +214,7 @@ export function SessionLogger({ template }: { template: WorkoutTemplate }) {
             </div>
           )
         })}
-      </div>
+      </fieldset>
 
       {exercises.length > 0 && (
         <div className="flex gap-2 border-t border-line p-3">
@@ -217,8 +228,16 @@ export function SessionLogger({ template }: { template: WorkoutTemplate }) {
                 <Trash2 />
               </IconButton>
             ))}
-          <Button ref={saveBtn} variant="primary" className="flex-1" onClick={save} disabled={busy}>
-            {session ? 'Güncelle' : 'Antrenmanı Kaydet'}
+          <Button
+            ref={saveBtn}
+            variant="primary"
+            className="flex-1"
+            onClick={save}
+            disabled={busy || isFuture}
+            title={isFuture ? FUTURE_MSG : undefined}
+          >
+            {isFuture ? <CalendarClock /> : null}
+            {isFuture ? 'Gelecek gün kilitli' : session ? 'Güncelle' : 'Antrenmanı Kaydet'}
           </Button>
         </div>
       )}
