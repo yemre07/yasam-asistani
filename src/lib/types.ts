@@ -31,6 +31,12 @@ export interface CultureLog {
   created_at: string; updated_at: string
 }
 
+/** Saatli hatırlatıcı. days: 0 = Pazartesi … 6 = Pazar */
+export interface Reminder {
+  id: string; user_id: string; title: string; remind_at: string; days: number[]
+  enabled: boolean; timezone: string; last_sent_on: ISODate | null; created_at: string; updated_at: string
+}
+
 export interface TableMap {
   daily_entries: DailyEntry
   scratch_notes: ScratchNote
@@ -44,10 +50,11 @@ export interface TableMap {
   session_exercises: SessionExercise
   meals: Meal
   daily_culture_logs: CultureLog
+  reminders: Reminder
 }
 export type TableName = keyof TableMap
 export const ALL_TABLES: TableName[] = [
   'daily_entries', 'scratch_notes', 'habits', 'habit_logs', 'habit_resets', 'body_weights',
   'workout_templates', 'template_exercises', 'workout_sessions', 'session_exercises',
-  'meals', 'daily_culture_logs',
+  'meals', 'daily_culture_logs', 'reminders',
 ]

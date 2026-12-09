@@ -15,6 +15,7 @@ import { BottomNav } from './components/BottomNav'
 import { Toasts } from './components/Toasts'
 import { Button } from './components/ui'
 import { greeting } from './lib/delight'
+import { syncPushSubscription } from './lib/push'
 
 const TITLES: Record<Tab, string> = {
   today: 'Bugün',
@@ -53,7 +54,10 @@ export default function App() {
         const { error: seedErr } = await supabase.rpc('seed_my_data')
         if (seedErr) console.warn('seed_my_data:', seedErr.message)
         await loadAll(uid)
-        if (!cancelled) startRealtime(uid)
+        if (!cancelled) {
+          startRealtime(uid)
+          syncPushSubscription()
+        }
       } catch (e) {
         if (!cancelled) setError((e as Error).message)
       }

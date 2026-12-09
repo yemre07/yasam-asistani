@@ -34,6 +34,25 @@ VITE_SUPABASE_ANON_KEY=...
 
 Telefonda adresi açıp **Ana Ekrana Ekle** dediğinde tam ekran PWA olarak çalışır.
 
+## Saatli hatırlatıcılar (Web Push)
+Üst menüdeki **zil** ikonu → hatırlatıcı ekle (başlık, saat, her gün / seçili günler, aktif/pasif).
+Akış: Supabase `pg_cron` her dakika → Vercel `/api/reminders-cron` → vakti gelen hatırlatıcılar için Web Push → telefondaki Service Worker bildirimi gösterir (uygulama kapalıyken de).
+
+1. **SQL:** Supabase SQL Editor'de `supabase-reminders.sql` çalıştır (veya güncel `supabase-schema.sql`'in tamamını).
+2. **VAPID anahtarları:** proje klasöründe `npx web-push generate-vapid-keys` → Public Key ve Private Key çıktısını not al.
+3. **Vercel → Settings → Environment Variables** (Production + Preview):
+   | Değişken | Değer |
+   |---|---|
+   | `VITE_VAPID_PUBLIC_KEY` | Public Key |
+   | `VAPID_PRIVATE_KEY` | Private Key (gizli) |
+   | `VAPID_SUBJECT` | `mailto:senin@e-postan.com` |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API → `service_role` (gizli) |
+   | `CRON_SECRET` | uzun rastgele bir metin |
+   Ardından **Redeploy** (VITE_ değişkenleri build sırasında gömülür).
+4. **Zamanlayıcı:** `supabase-cron.sql` içindeki adres ve `CRON_SECRET` değerini değiştirip SQL Editor'de çalıştır.
+5. Uygulamada zil → **Bildirimleri Aç** → **Test Bildirimi Gönder**.
+   iPhone'da bildirim yalnızca Safari → Paylaş → **Ana Ekrana Ekle** ile kurulan uygulamada çalışır (iOS 16.4+).
+
 ## Mimari
 - `src/lib/store.ts`: tüm tablolar girişte bir kez çekilir, Supabase Realtime ile cihazlar arası anlık senkron, iyimser (optimistic) yazma.
 - `src/context/AppContext.tsx`: aktif sekme, seçili tarih, arşiv modu. Gün/hafta değişimi otomatik algılanır.

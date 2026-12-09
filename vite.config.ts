@@ -29,6 +29,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//],
+        // Web Push: bildirim gösterme ve tıklama işleyicisi (public/push-sw.js)
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

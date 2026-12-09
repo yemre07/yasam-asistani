@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { History, Settings, Undo2 } from 'lucide-react'
+import { Bell, History, Settings, Undo2 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { fmtLong, fmtWeekRange } from '../lib/dates'
 import { IconButton } from './ui'
 import { ArchiveSheet } from './ArchiveSheet'
 import { SettingsSheet } from './SettingsSheet'
+import { RemindersSheet } from '../features/reminders/RemindersSheet'
 
 export function TopBar({ title }: { title: string }) {
   const { selectedDate, isArchive, backToActiveWeek, today } = useApp()
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [remindersOpen, setRemindersOpen] = useState(false)
 
   return (
     <>
@@ -29,6 +31,9 @@ export function TopBar({ title }: { title: string }) {
             <History className="size-4" />
             Arşiv
           </button>
+          <IconButton label="Hatırlatıcılar" onClick={() => setRemindersOpen(true)}>
+            <Bell />
+          </IconButton>
           <IconButton label="Ayarlar" onClick={() => setSettingsOpen(true)}>
             <Settings />
           </IconButton>
@@ -53,6 +58,7 @@ export function TopBar({ title }: { title: string }) {
 
       <ArchiveSheet open={archiveOpen} onClose={() => setArchiveOpen(false)} />
       <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <RemindersSheet open={remindersOpen} onClose={() => setRemindersOpen(false)} />
     </>
   )
 }

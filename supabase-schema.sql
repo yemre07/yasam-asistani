@@ -157,6 +157,31 @@ create table if not exists public.daily_culture_logs (
   unique (user_id, date)
 );
 
+-- Saatli hatırlatıcılar (Web Push ile gönderilir)
+create table if not exists public.reminders (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title        text not null check (char_length(title) between 1 and 120),
+  remind_at    text not null check (remind_at ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),  -- 'HH:MM', kullanıcının yerel saati
+  days         smallint[] not null default '{0,1,2,3,4,5,6}',  -- 0 = Pazartesi … 6 = Pazar
+  enabled      boolean not null default true,
+  timezone     text not null default 'Europe/Istanbul',          -- IANA saat dilimi
+  last_sent_on date,                                             -- aynı gün ikinci kez gönderilmesin
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+
+-- Cihaz bazlı Web Push abonelikleri (her tarayıcı/telefon bir satır)
+create table if not exists public.push_subscriptions (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  endpoint   text not null unique,
+  p256dh     text not null,
+  auth       text not null,
+  user_agent text not null default '',
+  created_at timestamptz not null default now()
+);
+
 -- daily_culture_logs daha önce FARKLI bir yapıyla oluşturulduysa: veriyi silmeden uyumlu hale getir
 alter table public.daily_culture_logs add column if not exists date           date;
 alter table public.daily_culture_logs add column if not exists topic_title    text not null default '';
@@ -262,6 +287,8 @@ create index if not exists idx_sex_session         on public.session_exercises (
 create index if not exists idx_meals_user_date     on public.meals (user_id, date);
 create index if not exists idx_culture_user_date   on public.daily_culture_logs (user_id, date);
 create index if not exists idx_culture_user_topic  on public.daily_culture_logs (user_id, topic_id);
+create index if not exists idx_reminders_enabled   on public.reminders (enabled, remind_at);
+create index if not exists idx_push_subs_user      on public.push_subscriptions (user_id);
 
 -- ---------------------------------------------------------------------
 -- 3) RLS — her kullanıcı yalnızca kendi verisini görür/değiştirir
@@ -277,7 +304,7 @@ declare
   tables text[] := array[
     'daily_entries','scratch_notes','habits','habit_logs','habit_resets',
     'body_weights','workout_templates','template_exercises','workout_sessions',
-    'session_exercises','meals','daily_culture_logs'
+    'session_exercises','meals','daily_culture_logs','reminders','push_subscriptions'
   ];
 begin
   foreach t in array tables loop
@@ -419,7 +446,7 @@ declare
   tables text[] := array[
     'daily_entries','scratch_notes','habits','habit_logs','habit_resets',
     'body_weights','workout_templates','template_exercises','workout_sessions',
-    'session_exercises','meals','daily_culture_logs'
+    'session_exercises','meals','daily_culture_logs','reminders'
   ];
 begin
   if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
