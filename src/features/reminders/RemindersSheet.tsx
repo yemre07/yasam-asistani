@@ -198,7 +198,7 @@ function ReminderForm({ reminder, onDone }: { reminder: Reminder | null; onDone:
 const STATE_TEXT: Record<PushState, string> = {
   unsupported: 'Bu tarayıcı bildirimleri desteklemiyor.',
   'ios-install': "iPhone'da bildirim için önce Safari → Paylaş → “Ana Ekrana Ekle” ile uygulamayı kur, sonra oradan aç.",
-  'no-key': 'Sunucu anahtarı (VITE_VAPID_PUBLIC_KEY) tanımlı değil.',
+  'no-key': "VITE_VAPID_PUBLIC_KEY tanımlı değil: Vercel → Settings → Environment Variables'a ekleyip Redeploy yap.",
   denied: 'Bildirim izni reddedilmiş. Tarayıcı / telefon ayarlarından bu site için bildirimlere izin ver.',
   off: 'Bu cihazda bildirimler kapalı.',
   on: 'Bu cihazda bildirimler açık. Uygulama kapalıyken de gelir.',
@@ -214,6 +214,10 @@ function PushPanel({ open }: { open: boolean }) {
   }, [open, refresh])
 
   const run = async (kind: 'enable' | 'disable' | 'test') => {
+    // Engelleyen durumda butonu pasif bırakmak yerine nedenini göster
+    if (kind === 'enable' && state && ['unsupported', 'ios-install', 'no-key', 'denied'].includes(state))
+      return toast(STATE_TEXT[state], 'error')
+    if (kind === 'test' && state !== 'on') return toast('Önce “Bildirimleri Aç”a dokun ve izin ver.', 'error')
     setBusy(kind)
     try {
       if (kind === 'enable') {
@@ -251,12 +255,12 @@ function PushPanel({ open }: { open: boolean }) {
             Kapat
           </Button>
         ) : (
-          <Button variant="primary" onClick={() => run('enable')} disabled={!!busy || state === 'unsupported' || state === 'ios-install' || state === 'no-key'}>
+          <Button variant="primary" onClick={() => run('enable')} disabled={!!busy}>
             {busy === 'enable' ? <Spinner className="border-bg/30 border-t-bg" /> : <BellRing />}
             Bildirimleri Aç
           </Button>
         )}
-        <Button onClick={() => run('test')} disabled={!!busy || !on}>
+        <Button onClick={() => run('test')} disabled={!!busy} className={cx(!on && 'opacity-60')}>
           {busy === 'test' ? <Spinner /> : <Send />}
           Test Bildirimi Gönder
         </Button>
